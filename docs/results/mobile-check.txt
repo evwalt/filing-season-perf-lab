@@ -1,0 +1,6 @@
+Playwright runs on the macOS performance host
+Viewport: 390 x 844 CSS pixels, touch enabled, device scale factor 3, Chromium 140.0.7339.186
+Idle: time to first byte median 2.0 ms (p95 2.7), load event median 9.9 ms (p95 10.8).
+Under load (k6 load profile, 120 requests/s): time to first byte median 2.3 ms (p95 2.6), load event median 10.4 ms (p95 11.0).
+The refund page stayed within about 0.5 ms of its idle load time at the modeled peak.
+Samples: docs/results/mobile-baseline.json and docs/results/mobile-loaded.json.

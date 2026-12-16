@@ -1,0 +1,6 @@
+Local execution of the shared CI gate.
+The baseline was bootstrapped with a second run of the same revision (no prior commit).
+Build, unit, functional, threshold, and receipt gates passed.
+p95: 2.58 → 1.85 ms, with a 12.58 ms regression ceiling.
+Throughput: 40.04 → 40.01 requests/s (95% minimum retention).
+Valid responses: 100.00% → 100.00% (99% minimum).

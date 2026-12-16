@@ -1,0 +1,6 @@
+{
+  "name": "filing-season-perf-lab",
+  "private": true,
+  "devDependencies": { "playwright": "1.55.1" },
+  "scripts": { "mobile": "node perf/mobile.mjs" }
+}

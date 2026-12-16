@@ -1,0 +1,40 @@
+name: Filing performance gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install verified k6 binary
+        run: scripts/install_tools.sh --k6-only
+      - name: Run unit, functional, and performance gates
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: scripts/ci_gate.sh
+      - name: Preserve gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filing-gate
+          path: |
+            .local/ci/baseline/
+            .local/ci/candidate/
+            .local/ci/comparison.txt
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

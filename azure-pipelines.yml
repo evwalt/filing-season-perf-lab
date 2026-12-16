@@ -1,0 +1,47 @@
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - task: UseDotNet@2
+    displayName: Install .NET SDK
+    inputs:
+      packageType: sdk
+      version: '10.0.x'
+
+  - bash: scripts/install_tools.sh --k6-only
+    displayName: Install verified k6 binary
+
+  - bash: |
+      set -euo pipefail
+      if [[ "${BUILD_REASON:-}" == PullRequest ]] && git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+        export BASE_REF=HEAD^1
+      elif git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+        export BASE_REF=HEAD^
+      fi
+      scripts/ci_gate.sh
+    displayName: Run unit, functional, and performance gates
+
+  - bash: |
+      mkdir -p "$(Build.ArtifactStagingDirectory)/gate"
+      for entry in baseline candidate comparison.txt; do
+        if [[ -e ".local/ci/$entry" ]]; then
+          cp -R ".local/ci/$entry" "$(Build.ArtifactStagingDirectory)/gate/"
+        fi
+      done
+    displayName: Stage gate evidence
+    condition: always()
+
+  - publish: $(Build.ArtifactStagingDirectory)/gate
+    artifact: filing-gate
+    condition: always()

@@ -1,0 +1,32 @@
+PLAY [Prepare and smoke test the local performance environment] ****************
+
+TASK [Check the .NET SDK] ******************************************************
+ok: [localhost]
+
+TASK [Check Java] **************************************************************
+ok: [localhost]
+
+TASK [Prepare and verify the pinned load tools] ********************************
+ok: [localhost]
+
+TASK [Build the performance API] ***********************************************
+changed: [localhost]
+
+TASK [Start the loopback API] **************************************************
+changed: [localhost]
+
+TASK [Check API health] ********************************************************
+ok: [localhost]
+
+TASK [Run the functional gate] *************************************************
+ok: [localhost]
+
+TASK [Run the k6 smoke test] ***************************************************
+ok: [localhost]
+
+TASK [Stop the API after the smoke test] ***************************************
+ok: [localhost]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=9    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

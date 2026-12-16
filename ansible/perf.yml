@@ -1,0 +1,79 @@
+---
+- name: Prepare and smoke test the local performance environment
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    repo: "{{ playbook_dir | dirname }}"
+    ansible_python_interpreter: "{{ repo }}/.venv/bin/python"
+    dotnet: "{{ lookup('env', 'DOTNET') | default(lookup('env', 'HOME') + '/.dotnet/dotnet', true) }}"
+  environment:
+    DOTNET: "{{ dotnet }}"
+  module_defaults:
+    ansible.builtin.command:
+      chdir: "{{ repo }}"
+  tasks:
+    - name: Check the .NET SDK
+      ansible.builtin.command:
+        argv: ["{{ dotnet }}", --version]
+      register: sdk_version
+      changed_when: false
+      failed_when: sdk_version.rc != 0 or sdk_version.stdout is not match('^10\\.')
+
+    - name: Check Java
+      ansible.builtin.command: java -version
+      register: java_version
+      changed_when: false
+      failed_when: java_version.rc != 0 or 'version "21' not in java_version.stderr
+
+    - name: Prepare and verify the pinned load tools
+      ansible.builtin.command: scripts/install_tools.sh
+      changed_when: false
+
+    - name: Build the performance API
+      ansible.builtin.command:
+        argv: "{{ [dotnet, 'build', 'src/Intake', '-c', 'Release'] + (lab_build_args | default([])) }}"
+      changed_when: true
+
+    - name: Start and validate the performance API
+      block:
+        - name: Start the loopback API
+          ansible.builtin.command: scripts/dev_up.sh perf
+          environment:
+            BUILD: "0"
+          register: started
+          changed_when: true
+
+        - name: Check API health
+          ansible.builtin.uri:
+            url: http://127.0.0.1:5087/health
+            return_content: true
+            use_proxy: false
+          register: health
+          retries: 5
+          delay: 1
+          until: health.status == 200 and health.json.status == 'ready'
+
+        - name: Run the functional gate
+          ansible.builtin.command: scripts/gate.sh
+          changed_when: false
+
+        - name: Run the k6 smoke test
+          ansible.builtin.command:
+            argv:
+              - tools/k6
+              - run
+              - --quiet
+              - -e
+              - MODE=smoke
+              - -e
+              - "RUN_ID=ansible-{{ lookup('pipe', 'date +%s') }}"
+              - -e
+              - SUMMARY=.local/ansible-smoke.json
+              - perf/workload.js
+          changed_when: false
+      always:
+        - name: Stop the API after the smoke test
+          ansible.builtin.command: scripts/dev_down.sh perf
+          when: started is defined and started.rc == 0
+          changed_when: false

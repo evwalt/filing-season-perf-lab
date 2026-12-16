@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+.venv/
+node_modules/
+tools/
+.local/
+*.db
+*.db-wal
+*.db-shm
+docs/results/raw/
+__pycache__/
+.DS_Store

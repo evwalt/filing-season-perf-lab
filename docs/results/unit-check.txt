@@ -1,0 +1,2 @@
+Command: dotnet test tests/Intake.Tests -c Release --no-restore
+Result: Passed
